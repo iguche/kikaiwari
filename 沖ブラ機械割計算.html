@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>機械割計算アプリ</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 10px; max-width: 500px; margin-left: auto; margin-right: auto; }
+    h2 { text-align: center; font-size: 16px; margin-bottom: 10px; }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+    th, td { border: 1px solid #ccc; padding: 4px; text-align: center; font-size: 14px; }
+    input, select { font-size: 16px; width: 60px; padding: 2px; text-align: center; } 
+    button { font-size: 12px; padding: 2px 4px; margin-left: 2px; }
+
+    .result table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .result th, .result td { border: 1px solid #ccc; padding: 4px; font-size: 13px; text-align: center; }
+
+    @media screen and (max-width: 500px) {
+      input, select { width: 50px; font-size: 16px; }
+      th, td { font-size: 12px; padding: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <h2>機械割計算アプリ</h2>
+
+  <table id="inputTable">
+    <thead>
+      <tr>
+        <th>通常G数</th>
+        <th>ボナ枚数</th>
+        <th>ボーナス種類</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><input type="number" maxlength="4" value="" onkeydown="handleEnter(event, 'Y')"></td>
+        <td><input type="number" maxlength="4" value="" onkeydown="handleEnter(event, 'blur')"></td>
+        <td>
+          <select>
+            <option value="BB">BB</option>
+            <option value="RB">RB</option>
+          </select>
+        </td>
+        <td><button onclick="deleteRow(this)">削除</button></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <button onclick="addRow()">履歴追加</button>
+  <button onclick="deleteAll()">すべて削除</button>
+  <button onclick="calculate()">計算</button>
+
+  <div class="result" id="result"></div>
+
+  <script>
+    function addRow() {
+      const table = document.getElementById('inputTable').getElementsByTagName('tbody')[0];
+      const row = table.insertRow();
+      row.innerHTML = `
+        <td><input type="number" maxlength="4" value="" onkeydown="handleEnter(event, 'Y')"></td>
+        <td><input type="number" maxlength="4" value="" onkeydown="handleEnter(event, 'blur')"></td>
+        <td>
+          <select>
+            <option value="BB">BB</option>
+            <option value="RB">RB</option>
+          </select>
+        </td>
+        <td><button onclick="deleteRow(this)">削除</button></td>
+      `;
+    }
+
+    function handleEnter(event, action) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const input = event.target;
+        if (action === 'Y') {
+          // 同じ行のボナ枚数欄にフォーカス
+          input.parentElement.nextElementSibling.children[0].focus();
+        } else if (action === 'blur') {
+          // フォーカスを外してキーボード閉じる
+          input.blur();
+        }
+      }
+    }
+
+    function deleteRow(button) {
+      const row = button.closest("tr");
+      row.remove();
+    }
+
+    function deleteAll() {
+      const tbody = document.getElementById('inputTable').getElementsByTagName('tbody')[0];
+      tbody.innerHTML = `<tr>
+        <td><input type="number" maxlength="4" value="" onkeydown="handleEnter(event, 'Y')"></td>
+        <td><input type="number" maxlength="4" value="" onkeydown="handleEnter(event, 'blur')"></td>
+        <td>
+          <select>
+            <option value="BB">BB</option>
+            <option value="RB">RB</option>
+          </select>
+        </td>
+        <td><button onclick="deleteRow(this)">削除</button></td>
+      </tr>`;
+      document.getElementById('result').innerHTML = '';
+    }
+
+    function calculate() {
+      const table = document.getElementById('inputTable').getElementsByTagName('tbody')[0];
+      let totalX = 0, totalY = 0, totalBIG = 0, totalRB = 0;
+
+      for (let i = 0; i < table.rows.length; i++) {
+        const cells = table.rows[i].cells;
+        const X = parseInt(cells[0].children[0].value) || 0;
+        const Y = parseInt(cells[1].children[0].value) || 0;
+        const type = cells[2].children[0].value;
+
+        totalX += X;
+        totalY += Y;
+        if (type === "BB") totalBIG++;
+        else totalRB++;
+      }
+
+      const advantageousGame = totalX + (59 * totalBIG) + (24 * totalRB);
+      const reduction = Math.floor(totalX * -1.56);
+      const diff = reduction + totalY;
+      const inCount = advantageousGame * 3;
+      const outCount = inCount + diff;
+      const ratePercent = ((outCount / inCount) * 100).toFixed(2);
+
+      document.getElementById('result').innerHTML = `
+        <table>
+          <tr><th>項目</th><th>値</th></tr>
+          <tr><td>合計通常G数</td><td>${totalX}</td></tr>
+          <tr><td>有利区間ゲーム数</td><td>${advantageousGame}</td></tr>
+          <tr><td>減枚数</td><td>${reduction}</td></tr>
+          <tr><td>区間差枚数</td><td>${diff}</td></tr>
+          <tr><td>in枚数</td><td>${inCount}</td></tr>
+          <tr><td>out枚数</td><td>${outCount}</td></tr>
+          <tr><td>機械割</td><td>${ratePercent}%</td></tr>
+        </table>
+      `;
+    }
+  </script>
+</body>
+</html>
